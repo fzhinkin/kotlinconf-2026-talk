@@ -1,0 +1,11 @@
+- Create a Kotlin REST controller that accepts a unique username, loads an image from a database for that user, and returns it. To make the controller faster, cache images on a local disk. The controller should be compact enough to fit into a presentation slide.
+- Turn it into a buildable Gradle project.
+- Use recent Gradle and Kotlin versions.
+- I manually added gradlew wrapper, you can now use `./gradlew` to run all commands.
+- For simplicity, let's assume that all images are PNGs.
+- Update the InMemoryUserImageRepository to return PNG images. Make sure there are two images for users "Filipp" and "FiRipp"
+- Images should be larger, contain cat images and the username.
+- Make cacheDir value configurable, don't assume it's inside global temp directory.
+- And create the directory during controller initialization, if it does not exist.
+- Do some refactoring. Extract initialized base64 encoder to a property. Extract code constructing the response object into separate functions.
+- Use Kotlin Base64 API instead of Java

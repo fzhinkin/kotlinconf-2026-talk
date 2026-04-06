@@ -17,31 +17,29 @@ import kotlin.io.encoding.Base64
 @RequestMapping("/users")
 class UserImageController(
     private val repo: UserImageRepository,
-    @Value("\${app.image-cache-dir:build/user-image-cache}") cacheDir: String
-) {
-    private val cacheDir: Path = Paths.get(cacheDir)
+    @Value($$"${app.image-cache-dir}") cacheDirParameter: String)
+{
+    private val cacheDir: Path = Paths.get(cacheDirParameter).apply(Files::createDirectories)
     private val cacheKeyEncoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
-
-    init {
-        Files.createDirectories(this.cacheDir)
-    }
 
     @GetMapping("/{username}/image", produces = [MediaType.IMAGE_PNG_VALUE])
     fun image(@PathVariable username: String): ResponseEntity<ByteArrayResource> {
         val file = cacheDir.resolve(cacheKeyEncoder.encode(username.toByteArray()) + ".png")
-        val bytes = if (Files.exists(file)) Files.readAllBytes(file) else repo.findByUsername(username)?.also {
-            Files.write(file, it)
-        } ?: return notFound()
-        return png(bytes)
+        if (Files.exists(file)) {
+            return pngResponse(Files.readAllBytes(file))
+        }
+        val imageBytes = repo.findByUsername(username) ?: return notFoundResponse()
+        Files.write(file, imageBytes)
+        return pngResponse(imageBytes)
     }
 
-    private fun png(bytes: ByteArray): ResponseEntity<ByteArrayResource> =
+    private fun pngResponse(bytes: ByteArray): ResponseEntity<ByteArrayResource> =
         ResponseEntity
             .ok()
             .contentType(MediaType.IMAGE_PNG)
             .body(ByteArrayResource(bytes))
 
-    private fun notFound(): ResponseEntity<ByteArrayResource> = ResponseEntity.notFound().build()
+    private fun notFoundResponse(): ResponseEntity<ByteArrayResource> = ResponseEntity.notFound().build()
 }
 
 interface UserImageRepository {
