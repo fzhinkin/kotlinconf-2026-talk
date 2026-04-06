@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -33,9 +34,9 @@ class UserImageController(
     @GetMapping("/{username}/image", produces = [MediaType.IMAGE_PNG_VALUE])
     fun image(@PathVariable username: String): ResponseEntity<ByteArrayResource> {
         val file = cacheDir.resolve(cacheKeyEncoder.encode(username.toByteArray()) + ".png")
-        if (file.exists()) {
+        try {
             return pngResponse(file.readBytes())
-        }
+        } catch (_: NoSuchFileException) {}
         val imageBytes = repo.findByUsername(username) ?: return notFoundResponse()
         createTempFile(directory = cacheDir, prefix = file.name, suffix = ".png").let { tempFile ->
             tempFile.writeBytes(imageBytes)
