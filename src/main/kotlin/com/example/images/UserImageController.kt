@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 @RestController
 @RequestMapping("/users")
@@ -20,7 +20,7 @@ class UserImageController(
     @Value("\${app.image-cache-dir:build/user-image-cache}") cacheDir: String
 ) {
     private val cacheDir: Path = Paths.get(cacheDir)
-    private val cacheKeyEncoder = Base64.getUrlEncoder().withoutPadding()
+    private val cacheKeyEncoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
     init {
         Files.createDirectories(this.cacheDir)
@@ -28,7 +28,7 @@ class UserImageController(
 
     @GetMapping("/{username}/image", produces = [MediaType.IMAGE_PNG_VALUE])
     fun image(@PathVariable username: String): ResponseEntity<ByteArrayResource> {
-        val file = cacheDir.resolve(cacheKeyEncoder.encodeToString(username.toByteArray()) + ".png")
+        val file = cacheDir.resolve(cacheKeyEncoder.encode(username.toByteArray()) + ".png")
         val bytes = if (Files.exists(file)) Files.readAllBytes(file) else repo.findByUsername(username)?.also {
             Files.write(file, it)
         } ?: return notFound()
