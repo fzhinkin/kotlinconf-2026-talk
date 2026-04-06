@@ -20,6 +20,7 @@ class UserImageController(
     @Value("\${app.image-cache-dir:build/user-image-cache}") cacheDir: String
 ) {
     private val cacheDir: Path = Paths.get(cacheDir)
+    private val cacheKeyEncoder = Base64.getUrlEncoder().withoutPadding()
 
     init {
         Files.createDirectories(this.cacheDir)
@@ -27,15 +28,20 @@ class UserImageController(
 
     @GetMapping("/{username}/image", produces = [MediaType.IMAGE_PNG_VALUE])
     fun image(@PathVariable username: String): ResponseEntity<ByteArrayResource> {
-        val file = cacheDir.resolve(Base64.getUrlEncoder().withoutPadding().encodeToString(username.toByteArray()) + ".png")
+        val file = cacheDir.resolve(cacheKeyEncoder.encodeToString(username.toByteArray()) + ".png")
         val bytes = if (Files.exists(file)) Files.readAllBytes(file) else repo.findByUsername(username)?.also {
             Files.write(file, it)
-        } ?: return ResponseEntity.notFound().build()
-        return ResponseEntity
+        } ?: return notFound()
+        return png(bytes)
+    }
+
+    private fun png(bytes: ByteArray): ResponseEntity<ByteArrayResource> =
+        ResponseEntity
             .ok()
             .contentType(MediaType.IMAGE_PNG)
             .body(ByteArrayResource(bytes))
-    }
+
+    private fun notFound(): ResponseEntity<ByteArrayResource> = ResponseEntity.notFound().build()
 }
 
 interface UserImageRepository {
