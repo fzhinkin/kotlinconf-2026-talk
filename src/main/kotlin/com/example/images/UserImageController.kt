@@ -8,9 +8,11 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlin.io.encoding.Base64
 import kotlin.io.path.createTempFile
 import kotlin.io.path.exists
@@ -35,7 +37,12 @@ class UserImageController(
             return pngResponse(file.readBytes())
         }
         val imageBytes = repo.findByUsername(username) ?: return notFoundResponse()
-        file.writeBytes(imageBytes)
+        createTempFile(directory = cacheDir, prefix = file.name, suffix = ".png").let { tempFile ->
+            tempFile.writeBytes(imageBytes)
+            try {
+                tempFile.moveTo(file, ATOMIC_MOVE)
+            } catch (_: FileAlreadyExistsException) {}
+        }
         return pngResponse(imageBytes)
     }
 
