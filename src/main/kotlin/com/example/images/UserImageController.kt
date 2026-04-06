@@ -12,6 +12,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.encoding.Base64
+import kotlin.io.path.createTempFile
+import kotlin.io.path.exists
+import kotlin.io.path.moveTo
+import kotlin.io.path.name
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeBytes
 
 @RestController
 @RequestMapping("/users")
@@ -25,11 +31,11 @@ class UserImageController(
     @GetMapping("/{username}/image", produces = [MediaType.IMAGE_PNG_VALUE])
     fun image(@PathVariable username: String): ResponseEntity<ByteArrayResource> {
         val file = cacheDir.resolve(cacheKeyEncoder.encode(username.toByteArray()) + ".png")
-        if (Files.exists(file)) {
-            return pngResponse(Files.readAllBytes(file))
+        if (file.exists()) {
+            return pngResponse(file.readBytes())
         }
         val imageBytes = repo.findByUsername(username) ?: return notFoundResponse()
-        Files.write(file, imageBytes)
+        file.writeBytes(imageBytes)
         return pngResponse(imageBytes)
     }
 
